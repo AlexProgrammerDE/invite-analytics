@@ -8,6 +8,10 @@ pre-commit:
       glob: "{*.rs,Cargo.toml,rust-toolchain.toml,rustfmt.toml,.rustfmt.toml}"
       run: cargo fmt --all --check
       files: git diff --cached --name-only --diff-filter=ACMR
+    secrets:
+      run: |
+        command -v gitleaks >/dev/null 2>&1 || { echo 'Install Gitleaks 8.19 or later to scan staged changes.' >&2; exit 1; }
+        gitleaks git --staged --redact --no-banner
 
 commit-msg:
   commands:
@@ -20,11 +24,20 @@ commit-msg:
 
 pre-push:
   commands:
+    verify-push:
+      use_stdin: true
+      run: sh .lefthook/push.sh
+
+push-checks:
+  # The pre-push wrapper overrides this default with the actual updated paths.
+  files: git ls-files
+  commands:
     clippy:
       run: cargo clippy --all-targets --all-features --locked -- -D warnings
-      files: git diff --name-only @{upstream} HEAD
       glob: "{*.rs,Cargo.toml,Cargo.lock,clippy.toml,.clippy.toml,rust-toolchain.toml,.cargo/config,.cargo/config.toml,migrations/*.sql}"
     cargo-deny:
       run: cargo deny --locked check
-      files: git diff --name-only @{upstream} HEAD
       glob: "{Cargo.toml,Cargo.lock,deny.toml}"
+    rust-tests:
+      glob: ["*.rs", "Cargo.lock", "Cargo.toml", "rust-toolchain*", ".cargo/**", "**/Cargo.lock", "**/Cargo.toml"]
+      run: cargo test --locked --workspace
