@@ -84,8 +84,8 @@ pub async fn synchronize_guild(data: &BotData, guild_id: u64) -> anyhow::Result<
         .guild_config(&guild_id_string)
         .await?
         .ok_or_else(|| anyhow::anyhow!("guild configuration disappeared during synchronization"))?;
-    let vanity_tracked = if config.track_vanity {
-        if let Some(code) = snapshot.vanity_code.as_ref() {
+    let vanity_tracked = config.track_vanity
+        && if let Some(code) = snapshot.vanity_code.as_ref() {
             let uses = snapshot
                 .counts
                 .get(code)
@@ -104,10 +104,7 @@ pub async fn synchronize_guild(data: &BotData, guild_id: u64) -> anyhow::Result<
             true
         } else {
             false
-        }
-    } else {
-        false
-    };
+        };
 
     let active_codes = snapshot
         .regular_invites
