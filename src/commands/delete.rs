@@ -34,8 +34,8 @@ pub async fn delete(
     };
 
     let revoke = revoke.unwrap_or(true);
-    let revoked = if revoke {
-        match ctx.data().discord_api.delete_invite(&code).await {
+    let revoked = revoke
+        && match ctx.data().discord_api.delete_invite(&code).await {
             Ok(()) => true,
             Err(error) => {
                 tracing::warn!(
@@ -45,10 +45,7 @@ pub async fn delete(
                 );
                 false
             }
-        }
-    } else {
-        false
-    };
+        };
     ctx.data()
         .repository
         .stop_tracking(invite.id, revoked)
